@@ -1,0 +1,15 @@
+{
+  "background_color": "#e30707",
+  "dir": "ltr",
+  "display": "standalone",
+  "name": "Puzzle-master22",
+  "orientation": "any",
+  "scope": "/",
+  "short_name": "Puzzel22",
+  "start_url": "/",
+  "theme_color": "#10172d",
+  "id": "Pz",
+  "categories": [
+    "education"
+  ]
+}
