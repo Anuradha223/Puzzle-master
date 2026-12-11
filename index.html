@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="theme-color" content="#10172d">
+<title>Puzzle Master</title>
+<style>
+:root{--bg:#10172d;--panel:#1a2543;--panel2:#223154;--text:#f5f7ff;--muted:#aeb9d6;--accent:#7c8cff;--accent2:#48d6c4;--tile:#e9edff;--tileText:#17213e}
+*{box-sizing:border-box}body{margin:0;min-height:100vh;background:radial-gradient(circle at top,#263968 0,#10172d 48%,#0b1020 100%);font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;color:var(--text);padding:20px 14px 34px}
+.wrap{width:min(100%,520px);margin:auto}.top{text-align:center;margin:8px 0 20px}.logo{display:inline-grid;place-items:center;width:58px;height:58px;border-radius:18px;background:linear-gradient(135deg,var(--accent),#a66bff);font-size:29px;box-shadow:0 10px 28px #6475ff55}.top h1{margin:10px 0 3px;font-size:32px;letter-spacing:.3px}.top p{margin:0;color:var(--muted);font-size:14px}
+.panel{background:#192442dd;border:1px solid #ffffff17;border-radius:22px;padding:16px;box-shadow:0 18px 45px #0003;backdrop-filter:blur(8px)}
+.row{display:flex;gap:10px;align-items:center}.levels{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:15px}.level{border:1px solid #ffffff20;background:var(--panel2);color:var(--muted);padding:11px 5px;border-radius:13px;font-weight:700;font-size:13px}.level.active{background:linear-gradient(135deg,#7587ff,#9a70ff);color:white;border-color:transparent;box-shadow:0 5px 16px #7587ff55}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-bottom:16px}.stat{background:#101a34;border-radius:14px;padding:10px 5px;text-align:center}.stat span{display:block;color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.7px}.stat b{display:block;font-size:21px;margin-top:2px;font-variant-numeric:tabular-nums}
+.board{display:grid;gap:7px;background:#0c1429;padding:9px;border-radius:17px;aspect-ratio:1;margin:0 auto;touch-action:manipulation}.tile{border:0;border-radius:12px;background:linear-gradient(145deg,#f7f8ff,#cbd5ff);color:var(--tileText);font-size:clamp(20px,7vw,34px);font-weight:800;box-shadow:0 4px 0 #8e9bc8;cursor:pointer;transition:transform .08s,filter .08s;min-width:0}.tile:active{transform:translateY(3px);box-shadow:0 1px 0 #8e9bc8}.tile.empty{background:#172442;box-shadow:inset 0 0 0 1px #ffffff0c;cursor:default}.tile.correct{background:linear-gradient(145deg,#baf7e9,#6bd8c3)}
+.controls{display:grid;grid-template-columns:repeat(3,1fr);gap:9px;margin-top:15px}.control{border:1px solid #ffffff20;background:#26365c;color:white;border-radius:13px;padding:12px 5px;font-weight:700;font-size:13px}.control.primary{background:linear-gradient(135deg,#7184ff,#966bff);border:0}.control:active,.level:active{filter:brightness(1.15);transform:scale(.98)}
+.note{text-align:center;color:var(--muted);font-size:12px;margin:14px 4px 0;line-height:1.5}.overlay{position:fixed;inset:0;background:#050a18cc;display:none;place-items:center;padding:20px;z-index:5}.overlay.show{display:grid}.modal{width:min(100%,360px);background:#1d2a4b;border:1px solid #ffffff24;border-radius:24px;padding:25px;text-align:center;box-shadow:0 20px 60px #0008}.modal .trophy{font-size:52px}.modal h2{margin:8px 0}.modal p{color:var(--muted);line-height:1.5}.modal button{width:100%;margin-top:10px}
+@media(min-width:520px){body{padding-top:30px}.board{gap:9px;padding:11px}.tile{border-radius:15px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top"><div class="logo">🧩</div><h1>Puzzle Master</h1><p>Arrange the numbers in the correct order</p></header>
+  <main class="panel">
+    <div class="levels" aria-label="Choose difficulty">
+      <button class="level active" data-size="3">Easy · 3×3</button>
+      <button class="level" data-size="4">Medium · 4×4</button>
+      <button class="level" data-size="5">Hard · 5×5</button>
+    </div>
+    <div class="stats">
+      <div class="stat"><span>Moves</span><b id="moves">0</b></div>
+      <div class="stat"><span>Time</span><b id="time">00:00</b></div>
+      <div class="stat"><span>Best moves</span><b id="best">—</b></div>
+    </div>
+    <div id="board" class="board" role="group" aria-label="Number puzzle board"></div>
+    <div class="controls">
+      <button class="control primary" id="newGame">↻ New Game</button>
+      <button class="control" id="hint">💡 Hint</button>
+      <button class="control" id="sound">🔊 Sound: On</button>
+    </div>
+    <p class="note">Tap a tile next to the empty space to move it. Put every number in order, with the empty space at the end.</p>
+  </main>
+</div>
+<div class="overlay" id="overlay" role="dialog" aria-modal="true">
+  <div class="modal"><div class="trophy">🏆</div><h2>Puzzle Solved!</h2><p id="winText">Great job!</p><button class="control primary" id="playAgain">Play Again</button></div>
+</div>
+<script>
+(() => {
+ const boardEl=document.getElementById('board'), movesEl=document.getElementById('moves'), timeEl=document.getElementById('time'), bestEl=document.getElementById('best');
+ let size=3, tiles=[], moves=0, seconds=0, started=false, timer=null, soundOn=true, audioCtx=null;
+ const solved=()=>Array.from({length:size*size},(_,i)=>(i+1)%(size*size));
+ const bestKey=()=>`puzzleMasterBest${size}`;
+ const isSolved=()=>tiles.every((v,i)=>v===solved()[i]);
+ const fmt=n=>String(Math.floor(n/60)).padStart(2,'0')+':'+String(n%60).padStart(2,'0');
+ function tick(){seconds++;timeEl.textContent=fmt(seconds)}
+ function startClock(){if(!timer)timer=setInterval(tick,1000);started=true}
+ function stopClock(){clearInterval(timer);timer=null}
+ function beep(freq=520,duration=.06){if(!soundOn)return;try{audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();let o=audioCtx.createOscillator(),g=audioCtx.createGain();o.frequency.value=freq;o.connect(g);g.connect(audioCtx.destination);g.gain.value=.045;o.start();o.stop(audioCtx.currentTime+duration)}catch(e){}}
+ function updateStats(){movesEl.textContent=moves;timeEl.textContent=fmt(seconds);let b=localStorage.getItem(bestKey());bestEl.textContent=b?b:'—'}
+ function neighbors(i){let r=Math.floor(i/size),c=i%size;let a=[];if(r>0)a.push(i-size);if(r<size-1)a.push(i+size);if(c>0)a.push(i-1);if(c<size-1)a.push(i+1);return a}
+ function render(){boardEl.style.gridTemplateColumns=`repeat(${size},1fr)`;boardEl.innerHTML='';tiles.forEach((v,i)=>{let b=document.createElement('button');b.className='tile'+(v===0?' empty':'')+(v===i+1?' correct':'');b.textContent=v||'';b.setAttribute('aria-label',v?`Move tile ${v}`:'Empty space');b.disabled=v===0;b.addEventListener('click',()=>move(i));boardEl.appendChild(b)})}
+ function move(i){let z=tiles.indexOf(0);if(!neighbors(z).includes(i))return;if(!started)startClock();[tiles[z],tiles[i]]=[tiles[i],tiles[z]];moves++;beep();render();updateStats();if(isSolved())win()}
+ function shuffle(){tiles=solved();let prev=-1;for(let n=0;n<size*size*size*12;n++){let z=tiles.indexOf(0),opts=neighbors(z).filter(x=>x!==prev);let next=opts[Math.floor(Math.random()*opts.length)];[tiles[z],tiles[next]]=[tiles[next],tiles[z]];prev=z}if(isSolved())shuffle()}
+ function newGame(){stopClock();seconds=0;moves=0;started=false;document.getElementById('overlay').classList.remove('show');shuffle();render();updateStats()}
+ function win(){stopClock();let old=Number(localStorage.getItem(bestKey())||0);if(!old||moves<old)localStorage.setItem(bestKey(),moves);updateStats();document.getElementById('winText').textContent=`You solved the ${size}×${size} puzzle in ${moves} moves and ${fmt(seconds)}. Well done!`;document.getElementById('overlay').classList.add('show');beep(780,.18)}
+ function hint(){let z=tiles.indexOf(0),goal=solved();let candidates=neighbors(z).filter(i=>tiles[i]!==0);if(!candidates.length)return;let best=candidates.sort((a,b)=>{let va=tiles[a]-1,vb=tiles[b]-1;let da=Math.abs(Math.floor(va/size)-Math.floor(a/size))+Math.abs(va%size-a%size);let db=Math.abs(Math.floor(vb/size)-Math.floor(b/size))+Math.abs(vb%size-b%size);return da-db})[0];let buttons=boardEl.children;buttons[best].animate([{transform:'scale(1)'},{transform:'scale(.88)',filter:'brightness(1.3)'},{transform:'scale(1)'}],{duration:450});beep(680)}
+ document.querySelectorAll('.level').forEach(b=>b.addEventListener('click',()=>{size=Number(b.dataset.size);document.querySelectorAll('.level').forEach(x=>x.classList.toggle('active',x===b));newGame()}));
+ document.getElementById('newGame').addEventListener('click',newGame);
+ document.getElementById('hint').addEventListener('click',hint);
+ document.getElementById('sound').addEventListener('click',e=>{soundOn=!soundOn;e.currentTarget.textContent=soundOn?'🔊 Sound: On':'🔇 Sound: Off';if(soundOn)beep()});
+ document.getElementById('playAgain').addEventListener('click',newGame);
+ document.addEventListener('keydown',e=>{let z=tiles.indexOf(0),r=Math.floor(z/size),c=z%size,idx=-1;if(e.key==='ArrowUp'&&r<size-1)idx=z+size;if(e.key==='ArrowDown'&&r>0)idx=z-size;if(e.key==='ArrowLeft'&&c<size-1)idx=z+1;if(e.key==='ArrowRight'&&c>0)idx=z-1;if(idx>=0)move(idx)});
+ newGame();
+})();
+</script>
+</body>
+</html>
