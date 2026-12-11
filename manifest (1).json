@@ -1,15 +1,14 @@
+
 {
-  "background_color": "#e30707",
-  "dir": "ltr",
+  "id": "/Puzzle-master/",
+  "name": "Puzzle Master",
+  "short_name": "Puzzle",
+  "description": "A fun number sliding puzzle game",
+  "start_url": "/Puzzle-master/",
+  "scope": "/Puzzle-master/",
   "display": "standalone",
-  "name": "Puzzle-master22",
   "orientation": "any",
-  "scope": "/",
-  "short_name": "Puzzel22",
-  "start_url": "/",
+  "background_color": "#10172d",
   "theme_color": "#10172d",
-  "id": "Pz",
-  "categories": [
-    "education"
-  ]
+  "categories": ["games"]
 }
