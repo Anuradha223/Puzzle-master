@@ -11,7 +11,7 @@
   "theme_color": "#10172d",
   "icons": [
     {
-     "src": "launchericon-512.png",
+     "src": "launchericon-512.png"
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
