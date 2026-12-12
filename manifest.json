@@ -1,4 +1,3 @@
-
 {
   "id": "/Puzzle-master/",
   "name": "Puzzle Master",
@@ -10,5 +9,12 @@
   "orientation": "any",
   "background_color": "#10172d",
   "theme_color": "#10172d",
-  "categories": ["games"]
+  "icons": [
+    {
+      "src": "icons/launchericon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any"
+    }
+  ]
 }
